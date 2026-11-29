@@ -1,0 +1,427 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample CRF data standing in for the study's ONCOLOGY library */
+5          Libname oncology ".";
+NOTE: Library ONCOLOGY assigned path=..
+6          data oncology.dm;
+7            length SUBJECT $9 SEX_COD $1 RACE $5 ETHNIC $22;
+8            input SUBJECT $ SITENUMBER BRTHDTN :datetime20. SEX_COD $ RACE $ ETHNIC $;
+9            format BRTHDTN datetime20.;
+10           datalines;
+15         ;
+16         run;
+NOTE: DATA ONCOLOGY.DM
+
+NOTE: Processing inline DATALINES (4 lines)
+
+NOTE: The data set ONCOLOGY.DM has 4 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+17         data oncology.ex;
+18           length SUBJECT $9;
+19           input SUBJECT $ EXSTDTN :datetime20. EXDOSE;
+20           format EXSTDTN datetime20.;
+21           datalines;
+30         ;
+31         run;
+NOTE: DATA ONCOLOGY.EX
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set ONCOLOGY.EX has 8 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+32         data oncology.ds;
+33           length SUBJECT $9;
+34           input SUBJECT $ DSSTDAT :datetime20.;
+35           format DSSTDAT datetime20.;
+36           datalines;
+41         ;
+42         run;
+NOTE: DATA ONCOLOGY.DS
+
+NOTE: Processing inline DATALINES (4 lines)
+
+NOTE: The data set ONCOLOGY.DS has 4 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+43         data oncology.enr;
+44           length SUBJECT $9 ENRGRP $7;
+45           input SUBJECT $ CNSTDTN :datetime20. ENRGRP & $7.;
+46           format CNSTDTN datetime20.;
+47           datalines;
+52         ;
+53         run;
+NOTE: DATA ONCOLOGY.ENR
+
+NOTE: Processing inline DATALINES (4 lines)
+
+NOTE: The data set ONCOLOGY.ENR has 4 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+54         data oncology.ae;
+55           length AEOUT $20;
+56           input AEOUT & $20.;
+57           datalines;
+61         ;
+62         run;
+NOTE: DATA ONCOLOGY.AE
+
+NOTE: Processing inline DATALINES (3 lines)
+
+NOTE: The data set ONCOLOGY.AE has 3 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+63         data oncology.inv;
+64           length COUNTRY $3;
+65           input COUNTRY $;
+66           datalines;
+68         ;
+69         run;
+NOTE: DATA ONCOLOGY.INV
+
+NOTE: Processing inline DATALINES (1 lines)
+
+NOTE: The data set ONCOLOGY.INV has 1 observations and 1 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+70         data oncology.dov;
+71           length SUBJECT $9 INSTANCENAME $20;
+72           input SUBJECT $ INSTANCENAME & $20. VISDTN :datetime20.;
+73           format VISDTN datetime20.;
+74           datalines;
+82         ;
+83         run;
+NOTE: DATA ONCOLOGY.DOV
+
+NOTE: Processing inline DATALINES (7 lines)
+
+NOTE: The data set ONCOLOGY.DOV has 7 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+84         Libname oncology ".";
+NOTE: Library ONCOLOGY assigned path=..
+85
+86         Libname SDTM "%sysfunc(pathname(work))";
+NOTE: Library SDTM assigned path=/tmp/work/r_4d9905701b0943e1b40b010533b701bb/work/4db6c904-995b-47e4-9860-e74f2557b5df.
+87
+88
+89         Options Validvarname= Upcase;
+NOTE: Option VALIDVARNAME changed to UPCASE.
+90
+91         Data SDTM.DM;
+92          Attrib STUDYID LABEL='Study Identifier' LENGTH=$6
+93                 DOMAIN LABEL='Domain Abbreviation' LENGTH=$2
+94                 USUBJID LABEL='Unique Subject Identifier' LENGTH=$16
+95                 SUBJID LABEL='Subject Identifier for the Study' LENGTH=$9
+96                 BRTHDTC LABEL='Date/Time of Birth' Format= IS8601DT23.
+97                 AGEU LABEL='Age Units' LENGTH=$5
+98                 SEX LABEL='Sex' LENGTH=$1
+99                 RACE LABEL='Race' LENGTH=$5
+100                ETHNIC LABEL='Ethnicity' LENGTH=$22;
+101         Set ONCOLOGY.DM;
+102          STUDYID = 'CMP135';
+103          DOMAIN = 'DM';
+104          SUBJID = SUBJECT;
+105          USUBJID = Studyid||Subjid;
+106          SITEID = sitenumber ;
+107          BRTHDTC = BRTHDTN;
+108          Ageu = 'Year';
+109          SEX= SEX_COD;
+110          RACE= race;
+111          ETHNIC= ETHNIC;
+112         Keep Studyid Domain Subjid Usubjid Siteid Brthdtc Ageu Sex Race Ethnic ;
+113        Run;
+NOTE: DATA SDTM.DM
+
+
+NOTE: There were 4 observations read from the data set ONCOLOGY.DM.
+NOTE: The data set SDTM.DM has 4 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+114
+115         /* Creating the next variable by merging datasets.
+116           This step involves merging datasets to extract the necessary values from other datasets. */
+117
+118        /* Sorting the datasets for merging and renaming the subject variable to subjid.
+119           This step ensures that the datasets are sorted properly before merging,
+120           and it also renames the subject variable for consistency. */
+121
+122        Proc sort data=SDTM.DM;
+123          BY SUBJID;
+124        Run;
+NOTE: PROC SORT data=SDTM.DM
+
+NOTE: There were 4 observations read from the data set SDTM.DM.
+NOTE: The data set SDTM.DM has 4 observations and 10 variables.
+NOTE: PROC SORT statement used.
+125
+126
+127        proc sort data=oncology.EX (Rename = (SUBJECT=SUBJID));
+128          by  SUBJID  EXSTDTN;
+129        run;
+NOTE: PROC SORT data=ONCOLOGY.EX
+
+NOTE: There were 8 observations read from the data set ONCOLOGY.EX.
+NOTE: The data set ONCOLOGY.EX has 8 observations and 3 variables.
+NOTE: PROC SORT statement used.
+130
+131
+132        proc sort data=oncology.DS (Rename = (SUBJECT=SUBJID));
+133          by  SUBJID  ;
+134        run;
+NOTE: PROC SORT data=ONCOLOGY.DS
+
+NOTE: There were 4 observations read from the data set ONCOLOGY.DS.
+NOTE: The data set ONCOLOGY.DS has 4 observations and 2 variables.
+NOTE: PROC SORT statement used.
+135
+136
+137        proc sort data=oncology.ENR (Rename = (SUBJECT=SUBJID));
+138          by SUBJID ;
+139        run;
+NOTE: PROC SORT data=ONCOLOGY.ENR
+
+NOTE: There were 4 observations read from the data set ONCOLOGY.ENR.
+NOTE: The data set ONCOLOGY.ENR has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+140
+141
+142        Data  SDTM.DM (drop= EXSTDTN EXDOSE DSSTDAT CNSTDTN  ENRGRP);
+143         ATTRIB RFSTDTC LaBEL = 'Subject Reference Start Date/Time' Format= IS8601DT23.
+144                RFENDTC Label = 'Subject Reference End Date/Time'   Format= IS8601DT23.
+145                RFXSTDTC Label = 'Date/Time of First Study Treatment' Format= IS8601DT23.
+146                RFXENDTC Label = 'Date/Time of Last Study Treatment' Format= IS8601DT23.
+147                RFICDTC Label = 'Date/Time of Informed Consent' Format= IS8601DT23.
+148                RFPENDTC Label = 'Date/Time of End of Participation' Format= IS8601DT23.
+149                AGE Label = 'Age' length= 8
+150                ARMCD Label = 'Planned Arm Code' length=$8
+151                ARM Label = 'Description of Planned Arm'  length=$7
+152                ACTARMCD Label= 'Actual Arm Code' length=$8
+153                ACTARM Label= 'Description of Actual Arm' length=$7 ;
+154
+155        /* Retain variables to ensure they carry forward in the merge process */
+156
+157          Retain RFSTDTC RFXSTDTC RFXENDTC;
+158          merge SDTM.DM
+159                Oncology.EX (keep = SUBJID EXSTDTN EXDOSE)
+160                Oncology.DS (keep= SUBJID DSSTDAT)
+161                Oncology.ENR (Keep= SUBJID CNSTDTN  ENRGRP) ;
+162           by SUBJID;
+163            RFENDTC = DSSTDAT;
+164            RFICDTC = CNSTDTN;
+165            RFPENDTC = RFENDTC;
+166            AGE=int(yrdif(datepart(BRTHDTC),datepart(CNSTDTN),'actual')) ;
+167            ARM= ENRGRP;
+168            IF ENRGRP = 'Group 1' then ARMCD = 'CMP135_5' ;
+169
+170         /* Assign values for RFXSTDTC and RFXENDTC based on conditions */
+171
+172           If First.SUBJID then RFSTDTC = EXSTDTN ;
+173           If first.SUbjid AND EXDOSE>0 then RFXSTDTC =EXSTDTN;
+174           If Last.subJID AND EXDOSE>0 then RFXENDTC =EXSTDTN;
+175           If last.subjid;
+176           If SUM(EXDOSE > 0) > 0 THEN do;
+177                ACTARMCD = 'CMP135_5';
+178                ACTARM='Group 1' ;
+179
+180        /* Explanation of Summation Logic */
+181        /* The dataset is sorted by subject identifier (subjid), leading to multiple records for a single subjid in the EX dataset.
+182           This is due to subjects receiving multiple doses. The goal, as per the specification, is to assign values for ACTARMCD and ACTARM.
+183           According to the specification, if a subject received a drug dose, certain values need to be assigned. To determine if a subject received a dose,
+184           Utilized a summation approach with a BY group. If the sum of doses (EXDOSE) within a subjid group is greater than 0,
+185           it indicates the subject received the drug, and the corresponding values are assigned for ACTARMCD and ACTARM. */
+186
+187
+188           End;
+189        Run;
+NOTE: DATA SDTM.DM
+
+
+NOTE: There were 4 observations read from the data set SDTM.DM.
+NOTE: There were 8 observations read from the data set ONCOLOGY.EX.
+NOTE: There were 4 observations read from the data set ONCOLOGY.DS.
+NOTE: There were 4 observations read from the data set ONCOLOGY.ENR.
+NOTE: The data set SDTM.DM has 4 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.01 seconds
+  cpu   0.01 seconds
+190
+191
+192        /* Handling Multiple Records for Single Subjid */
+193        /* The presence of multiple records for a single subjid is due to subjects receiving multiple doses on different dates. */
+194
+195          /* Data Validation Using PROC SQL */
+196
+197
+198        /*To ensure data integrity and accuracy, a PROC SQL query is used to check if there are any occurrences of AEOUT with the value "Fatal".
+199           The query also examines unique combinations of COUNTRY and AEOUT in the ONCOLOGY.INV and Oncology.AE datasets to assess the distribution of data
+200        */
+201
+202
+203        /* This section involves using PROC SQL to perform data validation checks.
+204           The first query counts the occurrences of AEOUT values that might indicate fatalities ("Fatal" or "fatal" or "FATAL").
+205           This helps ensure that the specified conditions are met for further processing. */
+206
+207        proc sql;
+208            /* Counting occurrences of "Fatal" values in AEOUT */
+209            select count(*)
+210            from Oncology.AE
+211            where AEOUT = "Fatal" or AEOUT = "fatal" or AEOUT = "FATAL";
+212        quit;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+213
+214
+215        /* Further Validation of Data Integrity */
+216
+217        /* In this query, DISTINCT combinations of COUNTRY and AEOUT are examined from the ONCOLOGY.INV and Oncology.AE datasets.
+218           This assessment provides insights into the distribution of data across different countries and AEOUT values. */
+219
+220        PROC SQL;
+221            /* Selecting distinct combinations of COUNTRY and AEOUT */
+222            SELECT DISTINCT COUNTRY, AEOUT
+223            FROM ONCOLOGY.INV, Oncology.AE;
+224        RUN;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+225
+226
+227
+228        /* The results reveal that there are no instances of AEOUT being "Fatal", and the only observed country is the USA.
+229           This information informs the creation of the COUNTRY and DTHFL variables. */
+230
+231        /* Creating Variables DTHDTC, DTHFL, and COUNTRY */
+232        /* The following data manipulation involves creating or updating variables in the SDTM.DM dataset.
+233           The variable DTHDTC (Date/Time of Death) is assigned a missing value (.).
+234           The DTHFL (Subject Death Flag) variable is assigned the value 'N' (no death flag).
+235           The COUNTRY variable is uniformly assigned the value 'USA' as determined by the earlier analysis. */
+236
+237
+238
+239        Data SDTM.DM;
+240          Attrib DTHDTC Label = 'Date/Time of Death' format= IS8601DT23.
+241                 DTHFL Label = 'Subject Death Flag' length= $1
+242                 COUNTRY LABEL = 'Country' LENGTH=$3;
+243
+244          /* Copying existing dataset SDTM.DM */
+245          SET SDTM.DM;
+246
+247          /* Assigning values to variables */
+248          DTHDTC = .;   /* No specific date/time of death available */
+249          DTHFL = 'N';  /* No death flag */
+250          COUNTRY = 'USA';  /* All patients belong to the USA */
+251
+252        Run;
+NOTE: DATA SDTM.DM
+
+
+NOTE: There were 4 observations read from the data set SDTM.DM.
+NOTE: The data set SDTM.DM has 4 observations and 24 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+253
+254
+255
+256         /* Data Preparation and Merge */
+257
+258         /* In this section, data is being prepared and merged to fulfill a specific requirement from the specification.
+259           The purpose is to find the Date/Time of Collection (DMDTC) for demographic data by merging DM with DOV on SUBJECT */
+260
+261         /* Sorting the oncology.dm dataset by subject for future merge */
+262        proc sort data=oncology.dm out=dm_sorted;
+263            by subject;
+264        run;
+NOTE: PROC SORT data=ONCOLOGY.DM
+
+NOTE: There were 4 observations read from the data set ONCOLOGY.DM.
+NOTE: The data set WORK.DM_SORTED has 4 observations and 6 variables.
+NOTE: PROC SORT statement used.
+265
+266
+267         /* Sorting the oncology.dov dataset by subject for future merge */
+268        proc sort data=oncology.dov out=dov_sorted;
+269            by subject;
+270        run;
+NOTE: PROC SORT data=ONCOLOGY.DOV
+
+NOTE: There were 7 observations read from the data set ONCOLOGY.DOV.
+NOTE: The data set WORK.DOV_SORTED has 7 observations and 3 variables.
+NOTE: PROC SORT statement used.
+271
+272
+273         /* Merging the sorted DM and DOV datasets on subject */
+274        Data DM_DOV (rename=(SUBJECT=SUBJID));
+275            merge dm_sorted dov_sorted;
+276            by subject;
+277            /* Selecting only instances where INSTANCENAME is "Screening" */
+278            if INSTANCENAME = "Screening";
+279        run;
+NOTE: DATA WORK.DM_DOV
+
+
+NOTE: There were 4 observations read from the data set WORK.DM_SORTED.
+NOTE: There were 7 observations read from the data set WORK.DOV_SORTED.
+NOTE: The data set WORK.DM_DOV has 4 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+280
+281
+282
+283         /* Creating the final SDTM.DM dataset */
+284        Data SDTM.DM (Drop=VISDTN);
+285            Attrib DMDTC label='Date/Time of Collection' format=IS8601DT23.;
+286            Set SDTM.DM; /* Starting with the original SDTM.DM dataset */
+287            Set DM_DOV(Keep=SUBJID VISDTN); /* Merging with the DM_DOV dataset */
+288            DMDTC = VISDTN; /* Assigning DMDTC as VISDTN value from the DM_DOV dataset */
+289        Run;
+NOTE: DATA SDTM.DM
+
+
+NOTE: There were 4 observations read from the data set SDTM.DM.
+NOTE: There were 4 observations read from the data set WORK.DM_DOV.
+NOTE: The data set SDTM.DM has 4 observations and 25 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+290
+291
+292
+293
+294        /* Setting an option to ensure valid variable names are uppercase */
+295        options validvarname=upcase;
+NOTE: Option VALIDVARNAME changed to UPCASE.
+296
+297        /* Ordering DM domain's variable as per specification by using Retain statement */
+298
+299        Data SDTM.DM;
+300            /* Retaining variables from the original dataset and setting order */
+301            Retain STUDYID DOMAIN USUBJID SUBJID RFSTDTC RFENDTC RFXSTDTC RFXENDTC RFICDTC RFPENDTC DTHDTC
+302                   DTHFL SITEID BRTHDTC AGE AGEU SEX RACE ETHNIC ARMCD ARM ACTARMCD ACTARM COUNTRY DMDTC;
+303            set SDTM.DM;
+304        Run;
+NOTE: DATA SDTM.DM
+
+
+NOTE: There were 4 observations read from the data set SDTM.DM.
+NOTE: The data set SDTM.DM has 4 observations and 25 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+305
+306        /* The code retains specified variables from the original SDTM.DM dataset and creates a new dataset named SDTM.DM.
+307           The option 'validvarname=upcase' ensures that variable names are converted to uppercase, which can be useful for consistency and compatibility. */

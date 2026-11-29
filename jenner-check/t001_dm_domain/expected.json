@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-11-29T11:21:44.107977Z",
+  "_captured_run_id": "r_4d9905701b0943e1b40b010533b701bb",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set SDTM.DM has 4 observations and 25 variables.",
+    "NOTE: The data set WORK.DM_DOV has 4 observations and 8 variables.",
+    "NOTE: There were 8 observations read from the data set ONCOLOGY.EX."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
